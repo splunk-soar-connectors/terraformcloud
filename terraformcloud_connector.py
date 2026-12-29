@@ -4,9 +4,15 @@
 # Licensed under Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0.txt)
 
 # Phantom App imports
+import json
+import sys
+from urllib.parse import quote
+
 import phantom.app as phantom
-from phantom.base_connector import BaseConnector
+import requests
+from bs4 import BeautifulSoup, UnicodeDammit
 from phantom.action_result import ActionResult
+from phantom.base_connector import BaseConnector
 
 from terraformcloud_consts import (
     ERR_CODE_MSG,
@@ -28,11 +34,6 @@ from terraformcloud_consts import (
     TERRAFORM_ENDPOINT_WORKSPACES,
     TYPE_ERR_MSG,
 )
-import requests
-import json
-from urllib.parse import quote
-from bs4 import BeautifulSoup, UnicodeDammit
-import sys
 
 
 class RetVal(tuple):
@@ -43,7 +44,7 @@ class RetVal(tuple):
 class TerraformCloudConnector(BaseConnector):
     def __init__(self):
         # Call the BaseConnectors init first
-        super(TerraformCloudConnector, self).__init__()
+        super().__init__()
 
         self._state = None
 
@@ -59,9 +60,7 @@ class TerraformCloudConnector(BaseConnector):
         return RetVal(
             action_result.set_status(
                 phantom.APP_ERROR,
-                "Status Code: {}. Empty response and no information in the header".format(
-                    response.status_code
-                ),
+                f"Status Code: {response.status_code}. Empty response and no information in the header",
             ),
             None,
         )
@@ -82,7 +81,7 @@ class TerraformCloudConnector(BaseConnector):
         except Exception:
             error_text = "Cannot parse error details"
 
-        message = "Status Code: {0}. Data from server:\n{1}\n".format(status_code, error_text)
+        message = f"Status Code: {status_code}. Data from server:\n{error_text}\n"
 
         message = message.replace("{", "{{").replace("}", "}}")
 
@@ -96,9 +95,7 @@ class TerraformCloudConnector(BaseConnector):
             return RetVal(
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    "Unable to parse JSON response. {0}".format(
-                        self._get_error_message_from_exception(e)
-                    ),
+                    f"Unable to parse JSON response. {self._get_error_message_from_exception(e)}",
                 ),
                 None,
             )
@@ -177,9 +174,9 @@ class TerraformCloudConnector(BaseConnector):
 
         try:
             if error_code in ERR_CODE_MSG:
-                error_text = "Error Message: {0}".format(error_msg)
+                error_text = f"Error Message: {error_msg}"
             else:
-                error_text = "Error Code: {0}. Error Message: {1}".format(error_code, error_msg)
+                error_text = f"Error Code: {error_code}. Error Message: {error_msg}"
         except Exception:
             self.debug_print(PARSE_ERR_MSG)
             error_text = PARSE_ERR_MSG
@@ -229,7 +226,7 @@ class TerraformCloudConnector(BaseConnector):
 
         resp_json = None
 
-        _headers = {"authorization": "Bearer {}".format(self._auth_token)}
+        _headers = {"authorization": f"Bearer {self._auth_token}"}
 
         if headers:
             _headers.update(headers)
@@ -238,12 +235,12 @@ class TerraformCloudConnector(BaseConnector):
             request_func = getattr(requests, method)
         except AttributeError:
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, "Invalid method: {0}".format(method)),
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"),
                 resp_json,
             )
 
         # Create a URL to connect to
-        url = "{}{}".format(self._base_url, endpoint)
+        url = f"{self._base_url}{endpoint}"
 
         try:
             r = request_func(url, verify=self._verify_server_cert, headers=_headers, **kwargs)
@@ -251,9 +248,7 @@ class TerraformCloudConnector(BaseConnector):
             return RetVal(
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    "Error Connecting to server. {0}".format(
-                        self._get_error_message_from_exception(e)
-                    ),
+                    f"Error Connecting to server. {self._get_error_message_from_exception(e)}",
                 ),
                 resp_json,
             )
@@ -277,7 +272,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_list_workspaces(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -294,7 +289,7 @@ class TerraformCloudConnector(BaseConnector):
 
         params = {"page[num]": page_num, "page[size]": page_size}
 
-        self.save_progress("Params: {}".format(params))
+        self.save_progress(f"Params: {params}")
 
         endpoint = TERRAFORM_ENDPOINT_WORKSPACES.format(
             organization_name=quote(str(organization_name), safe="")
@@ -311,7 +306,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_list_runs(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -341,7 +336,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_create_run(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -377,7 +372,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_create_workspace(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -432,7 +427,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_apply_run(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -461,7 +456,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_get_apply(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -480,7 +475,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_get_plan(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -499,7 +494,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_get_run(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -518,7 +513,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_get_workspace(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -610,7 +605,7 @@ class TerraformCloudConnector(BaseConnector):
 
         # base URL
         self._base_url = config.get("base_url", TERRAFORM_DEFAULT_URL).strip("/")
-        self._base_url = "{}{}".format(self._base_url, TERRAFORM_BASE_API_ENDPOINT)
+        self._base_url = f"{self._base_url}{TERRAFORM_BASE_API_ENDPOINT}"
 
         # token
         self._auth_token = config["token"]
@@ -627,8 +622,9 @@ class TerraformCloudConnector(BaseConnector):
 
 
 if __name__ == "__main__":
-    import pudb
     import argparse
+
+    import pudb
 
     pudb.set_trace()
 
