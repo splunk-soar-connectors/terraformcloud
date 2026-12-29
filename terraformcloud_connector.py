@@ -82,9 +82,7 @@ class TerraformCloudConnector(BaseConnector):
         except Exception:
             error_text = "Cannot parse error details"
 
-        message = "Status Code: {0}. Data from server:\n{1}\n".format(
-            status_code, error_text
-        )
+        message = "Status Code: {0}. Data from server:\n{1}\n".format(status_code, error_text)
 
         message = message.replace("{", "{{").replace("}", "}}")
 
@@ -141,8 +139,10 @@ class TerraformCloudConnector(BaseConnector):
             return self._process_empty_response(r, action_result)
 
         # everything else is actually an error at this point
-        message = "Can't process response from server. Status Code: {0} Data from server: {1}".format(
-            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        message = (
+            "Can't process response from server. Status Code: {0} Data from server: {1}".format(
+                r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+            )
         )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
@@ -179,9 +179,7 @@ class TerraformCloudConnector(BaseConnector):
             if error_code in ERR_CODE_MSG:
                 error_text = "Error Message: {0}".format(error_msg)
             else:
-                error_text = "Error Code: {0}. Error Message: {1}".format(
-                    error_code, error_msg
-                )
+                error_text = "Error Code: {0}. Error Message: {1}".format(error_code, error_msg)
         except Exception:
             self.debug_print(PARSE_ERR_MSG)
             error_text = PARSE_ERR_MSG
@@ -226,9 +224,7 @@ class TerraformCloudConnector(BaseConnector):
 
         return phantom.APP_SUCCESS, parameter
 
-    def _make_rest_call(
-        self, endpoint, action_result, method="get", headers=None, **kwargs
-    ):
+    def _make_rest_call(self, endpoint, action_result, method="get", headers=None, **kwargs):
         # **kwargs can be any additional parameters that requests.request accepts
 
         resp_json = None
@@ -242,9 +238,7 @@ class TerraformCloudConnector(BaseConnector):
             request_func = getattr(requests, method)
         except AttributeError:
             return RetVal(
-                action_result.set_status(
-                    phantom.APP_ERROR, "Invalid method: {0}".format(method)
-                ),
+                action_result.set_status(phantom.APP_ERROR, "Invalid method: {0}".format(method)),
                 resp_json,
             )
 
@@ -252,9 +246,7 @@ class TerraformCloudConnector(BaseConnector):
         url = "{}{}".format(self._base_url, endpoint)
 
         try:
-            r = request_func(
-                url, verify=self._verify_server_cert, headers=_headers, **kwargs
-            )
+            r = request_func(url, verify=self._verify_server_cert, headers=_headers, **kwargs)
         except Exception as e:
             return RetVal(
                 action_result.set_status(
@@ -274,9 +266,7 @@ class TerraformCloudConnector(BaseConnector):
         self.save_progress("Connecting to account details endpoint...")
 
         # make rest call
-        ret_val, response = self._make_rest_call(
-            TERRAFORM_ENDPOINT_ACCOUNT_DETAILS, action_result
-        )
+        ret_val, response = self._make_rest_call(TERRAFORM_ENDPOINT_ACCOUNT_DETAILS, action_result)
 
         if phantom.is_fail(ret_val):
             self.save_progress("Test Connectivity Failed")
@@ -287,24 +277,18 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_list_workspaces(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         organization_name = param["organization_name"]
         page_num = param.get("page_num", 1)
-        ret_val, page_num = self._validate_integer(
-            action_result, page_num, PAGE_NUM_INT_PARAM
-        )
+        ret_val, page_num = self._validate_integer(action_result, page_num, PAGE_NUM_INT_PARAM)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         page_size = param.get("page_size", 100)
-        ret_val, page_size = self._validate_integer(
-            action_result, page_size, PAGE_SIZE_INT_PARAM
-        )
+        ret_val, page_size = self._validate_integer(action_result, page_size, PAGE_SIZE_INT_PARAM)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -327,32 +311,24 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_list_runs(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         workspace_id = param["id"]
         page_num = param.get("page_num", 1)
-        ret_val, page_num = self._validate_integer(
-            action_result, page_num, PAGE_NUM_INT_PARAM
-        )
+        ret_val, page_num = self._validate_integer(action_result, page_num, PAGE_NUM_INT_PARAM)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         page_size = param.get("page_size", 20)
-        ret_val, page_size = self._validate_integer(
-            action_result, page_size, PAGE_SIZE_INT_PARAM
-        )
+        ret_val, page_size = self._validate_integer(action_result, page_size, PAGE_SIZE_INT_PARAM)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         params = {"page[num]": page_num, "page[size]": page_size}
 
-        endpoint = TERRAFORM_ENDPOINT_LIST_RUNS.format(
-            id=quote(str(workspace_id), safe="")
-        )
+        endpoint = TERRAFORM_ENDPOINT_LIST_RUNS.format(id=quote(str(workspace_id), safe=""))
 
         # make rest call
         ret_val, response = self._make_rest_call(endpoint, action_result, params=params)
@@ -365,9 +341,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_create_run(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -378,9 +352,7 @@ class TerraformCloudConnector(BaseConnector):
 
         params = {
             "data": {"attributes": {"is-destroy": is_destroy, "message": message}},
-            "relationships": {
-                "workspace": {"data": {"type": "workspaces", "id": workspace_id}}
-            },
+            "relationships": {"workspace": {"data": {"type": "workspaces", "id": workspace_id}}},
             "configuration-version": {
                 "data": {"type": "configuration-versions", "id": configuration_version}
             },
@@ -405,9 +377,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_create_workspace(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -434,9 +404,7 @@ class TerraformCloudConnector(BaseConnector):
                 "oauth-token-id": param.get("vcs_token_id"),
             }
 
-        post_data["attributes"]["file-triggers-enabled"] = param.get(
-            "file_triggers_enabled", True
-        )
+        post_data["attributes"]["file-triggers-enabled"] = param.get("file_triggers_enabled", True)
         post_data["attributes"]["auto-apply"] = param.get("auto_apply", False)
         post_data["attributes"]["queue-all-runs"] = param.get("queue_all_runs", False)
         post_data = {"data": post_data}
@@ -464,9 +432,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_apply_run(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -480,9 +446,7 @@ class TerraformCloudConnector(BaseConnector):
 
         headers = {"Content-Type": "application/vnd.api+json"}
 
-        endpoint = TERRAFORM_ENDPOINT_APPLY_RUN.format(
-            run_id=quote(str(run_id), safe="")
-        )
+        endpoint = TERRAFORM_ENDPOINT_APPLY_RUN.format(run_id=quote(str(run_id), safe=""))
 
         # make rest call
         ret_val, response = self._make_rest_call(
@@ -497,9 +461,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_get_apply(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -518,9 +480,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_get_plan(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -539,9 +499,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_get_run(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -560,9 +518,7 @@ class TerraformCloudConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_get_workspace(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -571,9 +527,7 @@ class TerraformCloudConnector(BaseConnector):
         workspace_name = param.get("workspace_name")
 
         if id:
-            endpoint = TERRAFORM_ENDPOINT_GET_WORKSPACE_BY_ID.format(
-                id=quote(str(id), safe="")
-            )
+            endpoint = TERRAFORM_ENDPOINT_GET_WORKSPACE_BY_ID.format(id=quote(str(id), safe=""))
         elif organization_name and workspace_name:
             endpoint = "{}/{}".format(
                 TERRAFORM_ENDPOINT_WORKSPACES.format(
