@@ -4,7 +4,7 @@ Publisher: Splunk Community <br>
 Connector Version: 1.0.11 <br>
 Product Vendor: HashiCorp <br>
 Product Name: Terraform Cloud <br>
-Minimum Product Version: 4.8.24304
+Minimum Product Version: 7.0.0
 
 This app integrates with Terraform Cloud to perform generic and investigative actions to manage runs, plans, and applies
 
